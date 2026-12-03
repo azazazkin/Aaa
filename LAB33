@@ -1,0 +1,116 @@
+<Window x:Class="Lab39.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Лабораторная 39" Height="400" Width="600">
+    <Grid Margin="15">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Text="Удаление публикации" FontSize="20" FontWeight="Bold" Margin="0,0,0,15" Grid.Row="0"/>
+
+        <!-- Поле для ID -->
+        <StackPanel Grid.Row="1" Margin="0,0,0,10">
+            <TextBlock Text="ID публикации:" Margin="0,0,0,5"/>
+            <TextBox x:Name="IdBox" Height="25"/>
+        </StackPanel>
+
+        <!-- Кнопки -->
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,15">
+            <Button x:Name="DeleteButton" Content="Удалить публикацию" Width="150" Height="30" Click="DeleteButton_Click" Margin="0,0,10,0"/>
+            <Button x:Name="ClearButton" Content="Очистить" Width="100" Height="30" Click="ClearButton_Click"/>
+        </StackPanel>
+
+        <!-- Поле для ответа -->
+        <StackPanel Grid.Row="4">
+            <TextBlock Text="Ответ сервера:" Margin="0,0,0,5"/>
+            <TextBox x:Name="ResultTextBox" Height="150" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" IsReadOnly="True" Background="#F0F0F0"/>
+        </StackPanel>
+    </Grid>
+</Window>
+
+
+
+using System;
+using System.Net.Http;
+using System.Windows;
+
+namespace Lab39
+{
+    public partial class MainWindow : Window
+    {
+        // Шаг 2: Подключаем HttpClient
+        private HttpClient client = new HttpClient();
+
+        public MainWindow()
+        {
+            InitializeComponent();
+        }
+
+        // Шаг 3: Обработчик кнопки (обязательно async)
+        private async void DeleteButton_Click(object sender, RoutedEventArgs e)
+        {
+            // Часть 3 (Самостоятельная работа п.5): Проверка правильности введенного ID
+            if (!int.TryParse(IdBox.Text, out int id))
+            {
+                MessageBox.Show("ID должен быть числом!", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            // Шаг 4: Подтверждение удаления
+            // Часть 3 (Доп. п.3): Выводим ID в тексте подтверждения
+            MessageBoxResult result = MessageBox.Show(
+                $"Вы действительно хотите удалить публикацию с ID {id}?",
+                "Подтверждение удаления",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question
+            );
+
+            // Если пользователь нажал "Нет" - прерываем выполнение
+            if (result != MessageBoxResult.Yes)
+            {
+                return;
+            }
+
+            try
+            {
+                // 1 и 2. Формируем адрес запроса (добавляем ID в конец)
+                string url = "https://jsonplaceholder.typicode.com/posts/" + id;
+
+                // 3. Отправляем DELETE-запрос
+                HttpResponseMessage response = await client.DeleteAsync(url);
+
+                // 4. Получаем ответ сервера
+                string responseText = await response.Content.ReadAsStringAsync();
+
+                // 5. Отображаем результат (если сервер вернул пустоту, выведем статус-код)
+                if (string.IsNullOrWhiteSpace(responseText))
+                {
+                    ResultTextBox.Text = $"Запрос выполнен. Статус: {response.StatusCode} (Тело ответа пустое)";
+                }
+                else
+                {
+                    ResultTextBox.Text = responseText;
+                }
+
+                // Часть 3 (Доп. п.1): После выполнения запроса очищаем поле ввода
+                IdBox.Text = string.Empty;
+            }
+            catch (Exception ex)
+            {
+                ResultTextBox.Text = "Ошибка: " + ex.Message;
+            }
+        }
+
+        // Обработчик кнопки очистки (Часть 3, п.2)
+        private void ClearButton_Click(object sender, RoutedEventArgs e)
+        {
+            IdBox.Text = string.Empty;
+            ResultTextBox.Text = string.Empty;
+        }
+    }
+}
