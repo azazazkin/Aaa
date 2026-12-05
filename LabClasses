@@ -1,0 +1,320 @@
+using System;
+
+namespace MyClasses
+{
+    // 1. Создание делегата для события (из методички)
+    public delegate void MethodEvent(string message);
+
+    public class clsFraction
+    {
+        // 2. Поля (закрытые локальные переменные)
+        private int _numerator;
+        private int _denominator;
+
+        // 3. Событие (ошибка данных)
+        public event MethodEvent DataError;
+
+        // 4. Конструктор (по умолчанию и с параметрами)
+        public clsFraction()
+        {
+            _numerator = 0;
+            _denominator = 1;
+        }
+
+        public clsFraction(int num, int denom)
+        {
+            Numerator = num;
+            Denominator = denom;
+        }
+
+        // 5. Свойства
+        public int Numerator
+        {
+            get { return _numerator; }
+            set { _numerator = value; }
+        }
+
+        public int Denominator
+        {
+            get { return _denominator; }
+            set
+            {
+                // Если пытаются задать ноль, вызываем событие
+                if (value == 0)
+                {
+                    // Проверяем, подписан ли кто-то на событие, чтобы не было ошибки
+                    DataError?.Invoke("Знаменатель не может быть равен нулю!");
+                    _denominator = 1; // Ставим безопасное значение по умолчанию
+                }
+                else
+                {
+                    _denominator = value;
+                }
+            }
+        }
+
+        // Метод для вывода дроби в виде строки "числитель/знаменатель"
+        public override string ToString()
+        {
+            return $"{Numerator}/{Denominator}";
+        }
+
+        // 6. Методы по методичке (See - сложение)
+        // Метод See возвращает bool (успешно или нет)
+        public bool See(clsFraction obj)
+        {
+            bool f = true;
+            
+            // Формула сложения: a/b + c/d = (a*d + c*b) / (b*d)
+            int newNum = this.Numerator * obj.Denominator + obj.Numerator * this.Denominator;
+            int newDenom = this.Denominator * obj.Denominator;
+
+            if (newDenom == 0)
+            {
+                f = false;
+            }
+            else
+            {
+                this.Numerator = newNum;
+                this.Denominator = newDenom;
+            }
+            return f;
+        }
+
+        // Метод Mult (умножение дроби на дробь)
+        public bool Mult(clsFraction obj)
+        {
+            bool f = true;
+            int newNum = this.Numerator * obj.Numerator;
+            int newDenom = this.Denominator * obj.Denominator;
+
+            if (newDenom == 0)
+            {
+                f = false;
+            }
+            else
+            {
+                this.Numerator = newNum;
+                this.Denominator = newDenom;
+            }
+            return f;
+        }
+
+        // Метод Div (деление дроби на дробь)
+        public bool Div(clsFraction obj)
+        {
+            bool f = true;
+            // Деление a/b / c/d = a/b * d/c
+            int newNum = this.Numerator * obj.Denominator;
+            int newDenom = this.Denominator * obj.Numerator;
+
+            if (newDenom == 0)
+            {
+                f = false;
+            }
+            else
+            {
+                this.Numerator = newNum;
+                this.Denominator = newDenom;
+            }
+            return f;
+        }
+
+        // ==========================================
+        // ЗАДАНИЯ ДЛЯ САМОСТОЯТЕЛЬНОГО ВЫПОЛНЕНИЯ
+        // ==========================================
+
+        // 1. Умножение дроби на число
+        public void MultByNumber(int number)
+        {
+            this.Numerator *= number;
+            // Знаменатель не трогаем
+        }
+
+        // 2. Вычитание дробей (this - obj)
+        public bool Subtract(clsFraction obj)
+        {
+            bool f = true;
+            int newNum = this.Numerator * obj.Denominator - obj.Numerator * this.Denominator;
+            int newDenom = this.Denominator * obj.Denominator;
+
+            if (newDenom == 0)
+            {
+                f = false;
+            }
+            else
+            {
+                this.Numerator = newNum;
+                this.Denominator = newDenom;
+            }
+            return f;
+        }
+
+        // 3. Сокращение дроби
+        public void Reduce()
+        {
+            // Находим НОД (наибольший общий делитель)
+            int a = Math.Abs(this.Numerator);
+            int b = Math.Abs(this.Denominator);
+            
+            while (b != 0)
+            {
+                int temp = b;
+                b = a % b;
+                a = temp;
+            }
+            
+            int gcd = a; // gcd - это НОД
+
+            if (gcd > 1)
+            {
+                this.Numerator /= gcd;
+                this.Denominator /= gcd;
+            }
+        }
+    }
+}
+
+
+
+
+using System;
+using System.Windows.Forms;
+using MyClasses; // Подключаем нашу библиотеку!
+
+namespace ClassTest
+{
+    public partial class Form1 : Form
+    {
+        // Создаем объекты наших дробей
+        clsFraction obj1 = new clsFraction();
+        clsFraction obj2 = new clsFraction();
+
+        public Form1()
+        {
+            InitializeComponent();
+            
+            // Подписываемся на событие DataError (из методички)
+            obj1.DataError += ShowMessage;
+            obj2.DataError += ShowMessage;
+        }
+
+        // Обработчик события (из методички)
+        private static void ShowMessage(string message)
+        {
+            MessageBox.Show(message, "Ошибка исходных данных", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+        }
+
+        // Метод для считывания данных из текстбоксов в объекты
+        private bool ReadData()
+        {
+            // Пытаемся считать 1-ю дробь
+            if (!int.TryParse(txtNum1.Text, out int n1) || !int.TryParse(txtDen1.Text, out int d1))
+            {
+                MessageBox.Show("Введите корректные числа для 1-й дроби!");
+                return false;
+            }
+
+            // Пытаемся считать 2-ю дробь
+            if (!int.TryParse(txtNum2.Text, out int n2) || !int.TryParse(txtDen2.Text, out int d2))
+            {
+                MessageBox.Show("Введите корректные числа для 2-й дроби!");
+                return false;
+            }
+
+            // Записываем в объекты (если d1 или d2 = 0, сработает событие DataError!)
+            obj1.Numerator = n1;
+            obj1.Denominator = d1;
+
+            obj2.Numerator = n2;
+            obj2.Denominator = d2;
+
+            return true;
+        }
+
+        // Метод для вывода результата
+        private void ShowResult(clsFraction fraction)
+        {
+            txtResNum.Text = fraction.Numerator.ToString();
+            txtResDen.Text = fraction.Denominator.ToString();
+        }
+
+        // Кнопка "Сложить" (Метод See по методичке)
+        private void btnAdd_Click(object sender, EventArgs e)
+        {
+            if (!ReadData()) return;
+
+            // Для того чтобы не менять исходную obj1, сделаем копию
+            clsFraction temp = new clsFraction(obj1.Numerator, obj1.Denominator);
+            
+            if (temp.See(obj2))
+            {
+                ShowResult(temp);
+            }
+            else
+            {
+                MessageBox.Show("Ошибка при сложении (знаменатель стал равен 0)");
+            }
+        }
+
+        // Кнопка "Умножить" (Метод Mult)
+        private void btnMult_Click(object sender, EventArgs e)
+        {
+            if (!ReadData()) return;
+
+            clsFraction temp = new clsFraction(obj1.Numerator, obj1.Denominator);
+            if (temp.Mult(obj2))
+            {
+                ShowResult(temp);
+            }
+            else
+            {
+                MessageBox.Show("Ошибка при умножении");
+            }
+        }
+
+        // Кнопка "Разделить" (Метод Div)
+        private void btnDiv_Click(object sender, EventArgs e)
+        {
+            if (!ReadData()) return;
+
+            clsFraction temp = new clsFraction(obj1.Numerator, obj1.Denominator);
+            if (temp.Div(obj2))
+            {
+                ShowResult(temp);
+            }
+            else
+            {
+                MessageBox.Show("Ошибка: деление на ноль!");
+            }
+        }
+
+        // Кнопка "Вычесть" (Самостоятельное задание)
+        private void btnSub_Click(object sender, EventArgs e)
+        {
+            if (!ReadData()) return;
+
+            clsFraction temp = new clsFraction(obj1.Numerator, obj1.Denominator);
+            if (temp.Subtract(obj2))
+            {
+                ShowResult(temp);
+            }
+        }
+
+        // Кнопка "Сократить" (Самостоятельное задание)
+        private void btnReduce_Click(object sender, EventArgs e)
+        {
+            if (!ReadData()) return;
+
+            clsFraction temp = new clsFraction(obj1.Numerator, obj1.Denominator);
+            temp.Reduce(); // Сокращаем первую дробь
+            ShowResult(temp);
+        }
+
+        // Кнопка Выход
+        private void btnExit_Click(object sender, EventArgs e)
+        {
+            this.Close();
+        }
+    }
+}
