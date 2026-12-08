@@ -1,0 +1,130 @@
+using System;
+using System.Collections.Generic;
+using System.Net.Http;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+
+namespace Lab37
+{
+    public partial class MainWindow : Window
+    {
+        private HttpClient client = new HttpClient();
+        private const string BaseUrlPosts = "https://jsonplaceholder.typicode.com/posts";
+        private const string BaseUrlUsers = "https://jsonplaceholder.typicode.com/users";
+
+        private List<Post> allPosts = new List<Post>();
+        private List<User> allUsers = new List<User>();
+
+        public MainWindow()
+        {
+            InitializeComponent();
+        }
+
+        private async void Window_Loaded(object sender, RoutedEventArgs e)
+        {
+            await LoadData();
+        }
+
+        private async System.Threading.Tasks.Task LoadData()
+        {
+            try
+            {
+                string jsonPosts = await client.GetStringAsync(BaseUrlPosts);
+                allPosts = JsonSerializer.Deserialize<List<Post>>(jsonPosts);
+                PostsGrid.ItemsSource = allPosts;
+
+                string jsonUsers = await client.GetStringAsync(BaseUrlUsers);
+                allUsers = JsonSerializer.Deserialize<List<User>>(jsonUsers);
+                UsersGrid.ItemsSource = allUsers;
+
+                MessageBox.Show($"Загружено публикаций: {allPosts.Count}");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Ошибка загрузки: " + ex.Message);
+            }
+        }
+
+        private async void LoadPostsButton_Click(object sender, RoutedEventArgs e)
+        {
+            await LoadData();
+        }
+
+        private void PostsGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            Post selected = PostsGrid.SelectedItem as Post;
+
+            if (selected == null)
+            {
+                DetailId.Text = "ID: ";
+                DetailTitle.Text = "Заголовок: ";
+                DetailBody.Text = "Текст: ";
+                return;
+            }
+
+            DetailId.Text = "ID: " + selected.id;
+            DetailTitle.Text = "Заголовок: " + selected.title;
+            DetailBody.Text = "Текст: " + selected.body;
+        }
+
+        private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            string searchText = SearchBox.Text.ToLower();
+
+            if (string.IsNullOrWhiteSpace(searchText))
+            {
+                PostsGrid.ItemsSource = allPosts; // Если пусто, показываем всё
+            }
+            else
+            {
+                List<Post> filteredPosts = allPosts.FindAll(p => p.title.ToLower().Contains(searchText));
+                PostsGrid.ItemsSource = filteredPosts;
+            }
+        }
+
+        private void PostsGrid_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            Post selected = PostsGrid.SelectedItem as Post;
+            
+            if (selected != null)
+            {
+                DetailWindow detailWindow = new DetailWindow(selected.title, selected.body);
+                detailWindow.ShowDialog(); // ShowDialog блокирует главное окно, пока не закроют это
+            }
+        }
+    }
+}
+
+
+
+
+<Window x:Class="Lab37.DetailWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Подробности" Height="300" Width="400">
+    <StackPanel Margin="15">
+        <TextBlock x:Name="TitleText" FontSize="18" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,0,10"/>
+        <TextBlock x:Name="BodyText" TextWrapping="Wrap"/>
+    </StackPanel>
+</Window>
+
+
+
+
+
+using System.Windows;
+
+namespace Lab37
+{
+    public partial class DetailWindow : Window
+    {
+        public DetailWindow(string title, string body)
+        {
+            InitializeComponent();
+            
+            TitleText.Text = title;
+            BodyText.Text = body;
+        }
+    }
+}
