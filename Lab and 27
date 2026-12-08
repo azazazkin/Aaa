@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="16dp"
+    android:gravity="center_horizontal">
+
+    <TextView
+        android:id="@+id/tvInfo"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Подсказка ещё не показана"
+        android:textSize="18sp"
+        android:textAlignment="center"
+        android:layout_marginBottom="24dp"/>
+
+    <Button
+        android:id="@+id/btnLongClick"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Нажми и удерживай (долгое нажатие)" />
+
+    <Button
+        android:id="@+id/btnNormalClick"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="Нажми (обычное нажатие)" />
+
+    <Button
+        android:id="@+id/btnPopupMenu"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="Показать меню (PopupMenu)" />
+
+</LinearLayout>
+
+
+
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:background="#FFFFFF"
+    android:orientation="vertical"
+    android:padding="12dp"
+    android:elevation="4dp">
+
+    <TextView
+        android:id="@+id/tvPopupText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Здесь могла быть ваша реклама!"
+        android:textColor="#000000"
+        android:textSize="16sp" />
+
+    <Button
+        android:id="@+id/btnClosePopup"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="Понятно" />
+
+</LinearLayout>
+
+
+
+
+package com.example.lab27;
+
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.widget.Button;
+import android.widget.PopupMenu;
+import android.widget.PopupWindow;
+import android.widget.TextView;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+public class MainActivity extends AppCompatActivity {
+
+    private TextView tvInfo;
+    private PopupWindow popupWindow;
+    private int showCount = 0;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+
+        tvInfo = findViewById(R.id.tvInfo);
+        Button btnLongClick = findViewById(R.id.btnLongClick);
+        Button btnNormalClick = findViewById(R.id.btnNormalClick);
+        Button btnPopupMenu = findViewById(R.id.btnPopupMenu);
+
+        initPopupWindow();
+
+        btnLongClick.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override
+            public boolean onLongClick(View v) {
+                showPopup(v);
+                return true;
+            }
+        });
+
+        btnNormalClick.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showPopup(v);
+            }
+        });
+
+        btnPopupMenu.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showPopupMenu(v);
+            }
+        });
+    }
+
+    private void initPopupWindow() {
+        LayoutInflater inflater = (LayoutInflater) getSystemService(LAYOUT_INFLATER_SERVICE);
+        View popupView = inflater.inflate(R.layout.popup_hint, null);
+
+        popupWindow = new PopupWindow(
+                popupView,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                true
+        );
+
+        popupWindow.setOutsideTouchable(true);
+        popupWindow.setBackgroundDrawable(new ColorDrawable(Color.WHITE));
+
+        Button btnClosePopup = popupView.findViewById(R.id.btnClosePopup);
+        btnClosePopup.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                popupWindow.dismiss();
+                tvInfo.setText("Прочитано");
+            }
+        });
+    }
+
+    private void showPopup(View anchorView) {
+        if (!popupWindow.isShowing()) {
+            showCount++;
+            tvInfo.setText("Подсказка показана " + showCount + " раз(а)");
+            popupWindow.showAtLocation(anchorView, Gravity.BOTTOM, 0, 100);
+        }
+    }
+
+    private void showPopupMenu(View anchor) {
+        PopupMenu popupMenu = new PopupMenu(this, anchor);
+        popupMenu.getMenu().add("Пункт 1");
+        popupMenu.getMenu().add("Пункт 2");
+        popupMenu.getMenu().add("Пункт 3");
+
+        popupMenu.setOnMenuItemClickListener(item -> {
+            tvInfo.setText("Выбрано: " + item.getTitle());
+            return true;
+        });
+        popupMenu.show();
+    }
+}
