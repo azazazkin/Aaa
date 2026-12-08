@@ -1,0 +1,43 @@
+private void btnMult_Click(object sender, EventArgs e)
+{
+    // 1. Проверяем, ввел ли пользователь что-то в поле "Число" (txtNumber)
+    if (!string.IsNullOrWhiteSpace(txtNumber.Text))
+    {
+        // СЦЕНАРИЙ А: Пользователь заполнил число
+        if (!int.TryParse(txtNumber.Text, out int number))
+        {
+            MessageBox.Show("В поле 'Число' введено не целое число!", "Ошибка");
+            return;
+        }
+
+        // Считываем только первую дробь (вторая не нужна)
+        if (!int.TryParse(txtNum1.Text, out int n1) || !int.TryParse(txtDen1.Text, out int d1))
+        {
+            MessageBox.Show("Введите корректные числа для 1-й дроби!");
+            return;
+        }
+
+        obj1.Numerator = n1;
+        obj1.Denominator = d1;
+
+        // Умножаем на число
+        clsFraction temp = new clsFraction(obj1.Numerator, obj1.Denominator);
+        temp.MultByNumber(number);
+        ShowResult(temp);
+    }
+    else
+    {
+        // СЦЕНАРИЙ Б: Поле числа пустое, значит умножаем на вторую дробь (как раньше)
+        if (!ReadData()) return;
+
+        clsFraction temp = new clsFraction(obj1.Numerator, obj1.Denominator);
+        if (temp.Mult(obj2))
+        {
+            ShowResult(temp);
+        }
+        else
+        {
+            MessageBox.Show("Ошибка при умножении");
+        }
+    }
+}
